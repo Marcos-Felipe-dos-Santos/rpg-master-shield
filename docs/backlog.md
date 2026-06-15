@@ -1,5 +1,11 @@
 # Backlog — RPG Master Shield
 
+## Security Follow-ups (from Phase 1.4.2 review)
+
+- [ ] **campaign_id traversal validation** — `get_campaign_dir()` ou `Depends` central que rejeite slugs fora de `^[a-z0-9-]+$`; afeta os 11 routers (sistêmico, não só maps)
+- [ ] **NUL byte em filename** — bloquear `\x00` explicitamente em `get_map` e `upload_map` antes de chegar ao OS (Windows rejeita, mas defesa explícita é preferível)
+- [ ] **SVG decision record** — se o app ganhar modo compartilhado/export, re-avaliar aceitar SVG (risco XSS em contexto multi-usuário)
+
 ## Future Features
 
 - [ ] UI micro-animations (e.g. dice rolling, threat clock advancing)
