@@ -20,3 +20,9 @@ Thumbs.db
 # IDE
 .vscode/
 .idea/
+
+# Ruido de ferramenta de contagem
+.VSCodeCounter/
+
+# Claude Code (configuracoes locais nao versionadas)
+.claude/settings.local.json

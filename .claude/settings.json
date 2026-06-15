@@ -1,0 +1,48 @@
+{
+  "permissions": {
+    "allow": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Bash(git status:*)",
+      "Bash(git log:*)",
+      "Bash(git diff:*)",
+      "Bash(git branch:*)",
+      "Bash(git show:*)",
+      "Bash(git tag:*)",
+      "Bash(git ls-files:*)",
+      "Bash(pytest:*)",
+      "Bash(npm run build:*)",
+      "Bash(npm run dev:*)",
+      "Bash(npm run lint:*)",
+      "Bash(npx tsc:*)",
+      "Bash(python -m app.scripts.seed_demo:*)"
+    ],
+    "ask": [
+      "Edit",
+      "Write",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(git checkout:*)",
+      "Bash(git merge:*)",
+      "Bash(git stash:*)",
+      "Bash(git rm:*)",
+      "Bash(pip install:*)",
+      "Bash(npm install:*)",
+      "Bash(uvicorn:*)"
+    ],
+    "deny": [
+      "Bash(git push:*)",
+      "Bash(git push --force:*)",
+      "Bash(git rebase:*)",
+      "Bash(git reset --hard:*)",
+      "Bash(rm -rf backend/data:*)",
+      "Bash(rm -rf .git:*)",
+      "Read(backend/data/**)",
+      "Edit(backend/data/**)",
+      "Write(backend/data/**)",
+      "Read(./.env)",
+      "Read(./.env.*)"
+    ]
+  }
+}
