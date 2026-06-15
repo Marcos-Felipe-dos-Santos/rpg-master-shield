@@ -23,7 +23,7 @@ def test_notes_persist(client, campaign):
 
 def test_pins_persist(client, campaign):
     """Pins persist in SQLite."""
-    client.post(f"/api/campaigns/{campaign}/maps/pins", json={"name": "Castle", "x": 50, "y": 60})
+    client.post(f"/api/campaigns/{campaign}/maps/pins", json={"name": "Castle", "x": 0.5, "y": 0.6})
     r = client.get(f"/api/campaigns/{campaign}/maps/pins")
     assert r.status_code == 200
     pins = r.json()

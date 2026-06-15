@@ -2,9 +2,13 @@
 
 ## Security Follow-ups (from Phase 1.4.2 review)
 
-- [ ] **campaign_id traversal validation** — `get_campaign_dir()` ou `Depends` central que rejeite slugs fora de `^[a-z0-9-]+$`; afeta os 11 routers (sistêmico, não só maps)
-- [ ] **NUL byte em filename** — bloquear `\x00` explicitamente em `get_map` e `upload_map` antes de chegar ao OS (Windows rejeita, mas defesa explícita é preferível)
+- [x] **campaign_id traversal validation** — allowlist Unicode-aware em `get_campaign_dir()` (fase 2.0a)
+- [x] **NUL byte em filename** — bloqueado explicitamente em `get_map` e `upload_map` (fase 2.0a)
 - [ ] **SVG decision record** — se o app ganhar modo compartilhado/export, re-avaliar aceitar SVG (risco XSS em contexto multi-usuário)
+
+## Migration Debt
+
+- [ ] **migrate_2_0a.py** — Campanhas criadas antes da 2.0a têm `map_pins.map_image` (coluna removida) e coords em pixels. Script de migração deve: (a) `ALTER TABLE map_pins ADD COLUMN map_id INTEGER`; (b) criar `CampaignMap(name="default", is_active=True)` por campanha; (c) atualizar pins legados com `map_id=<default.id>` e normalizar `x/=600, y/=400`. Zero-impacto agora (backend/data/ vazia), mas necessário antes de distribuir v2.0 a usuários com dados pré-existentes.
 
 ## Future Features
 

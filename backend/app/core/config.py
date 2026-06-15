@@ -1,4 +1,4 @@
-import re
+import unicodedata
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent  # backend/
@@ -7,14 +7,16 @@ CAMPAIGNS_DIR = DATA_DIR / "campaigns"
 
 NOTE_SUBDIRS = ["locations", "npcs", "factions", "sessions", "secrets", "scenes", "tables"]
 
-# Caracteres que NUNCA aparecem em slugs gerados por slugify() e que podem
-# habilitar traversal de path ou injeção. Abordagem de blocklist preserva
-# letras Unicode (é, ã, ç) que slugify() aceita via \w.
-# Bloqueados: . / \ % : controlchars espaço underscore e maiúsculas.
-_SLUG_DANGEROUS_RE = re.compile(r'[./\\%:\x00-\x1f\x7f\s_A-Z]')
-
 # Comprimento máximo seguro para Windows MAX_PATH=260 com diretório base.
 _SLUG_MAX_LEN = 64
+
+
+def _valid_slug_char(c: str) -> bool:
+    """Allowlist: aceita apenas letras Unicode minúsculas, dígitos e hífen.
+    Rejeita maiúsculas acentuadas (É, Ã) que a blocklist anterior deixava passar."""
+    if c == "-" or c.isdigit():
+        return True
+    return c.isalpha() and unicodedata.category(c) == "Ll"
 
 
 class InvalidCampaignIdError(ValueError):
@@ -26,7 +28,7 @@ def get_campaign_dir(slug: str) -> Path:
         not slug
         or len(slug) > _SLUG_MAX_LEN
         or slug[0] == "-"
-        or _SLUG_DANGEROUS_RE.search(slug)
+        or not all(_valid_slug_char(c) for c in slug)
     ):
         raise InvalidCampaignIdError(f"Invalid campaign ID: {slug!r}")
     candidate = CAMPAIGNS_DIR / slug

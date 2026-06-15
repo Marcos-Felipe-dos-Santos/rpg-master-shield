@@ -12,7 +12,7 @@ def test_notes_isolation(client, campaign, campaign_b):
 
 def test_pins_isolation(client, campaign, campaign_b):
     """Pins created in campaign A must not appear in campaign B."""
-    client.post(f"/api/campaigns/{campaign}/maps/pins", json={"name": "Pin A", "x": 10, "y": 20})
+    client.post(f"/api/campaigns/{campaign}/maps/pins", json={"name": "Pin A", "x": 0.1, "y": 0.2})
     r_a = client.get(f"/api/campaigns/{campaign}/maps/pins")
     r_b = client.get(f"/api/campaigns/{campaign_b}/maps/pins")
     assert len(r_a.json()) == 1

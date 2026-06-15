@@ -4,7 +4,9 @@ from fastapi import APIRouter, HTTPException, UploadFile, File
 from fastapi.responses import FileResponse
 
 from app.models.map_pin import MapPinCreate, MapPinUpdate
+from app.models.campaign_map import CampaignMapCreate, CampaignMapRead
 from app.services import map_pin_service
+from app.services import campaign_map_service
 from app.core.config import get_campaign_dir
 
 router = APIRouter(prefix="/campaigns/{campaign_id}/maps", tags=["maps"])
@@ -17,6 +19,10 @@ _MAX_UPLOAD_BYTES = 20 * 1024 * 1024  # 20 MB
 async def upload_map(campaign_id: str, file: UploadFile = File(...)):
     if not file.filename:
         raise HTTPException(400, "Filename required")
+
+    # Reject NUL byte before any path manipulation
+    if "\x00" in file.filename:
+        raise HTTPException(400, "Invalid filename")
 
     # Sanitize: strip any directory components (handles both / and \ separators)
     safe_name = Path(file.filename.replace("\\", "/")).name
@@ -40,23 +46,44 @@ async def upload_map(campaign_id: str, file: UploadFile = File(...)):
     return {"filename": safe_name, "size": len(content)}
 
 
-@router.get("")
-def list_maps(campaign_id: str):
-    maps_dir = get_campaign_dir(campaign_id) / "maps"
-    if not maps_dir.exists():
-        return []
-    return [{"filename": f.name, "size": f.stat().st_size} for f in maps_dir.iterdir() if f.is_file()]
+# ── CampaignMap CRUD ─────────────────────────────────────────────────────────
+
+@router.post("", response_model=CampaignMapRead)
+def create_campaign_map(campaign_id: str, data: CampaignMapCreate):
+    return campaign_map_service.create_map(campaign_id, data)
 
 
-# Pin routes BEFORE the catch-all /{filename} route
+@router.get("", response_model=list[CampaignMapRead])
+def list_campaign_maps(campaign_id: str):
+    return campaign_map_service.list_maps(campaign_id)
+
+
+@router.get("/active", response_model=CampaignMapRead | None)
+def get_active_map(campaign_id: str):
+    return campaign_map_service.get_active_map(campaign_id)
+
+
+@router.post("/{map_id}/activate", response_model=CampaignMapRead)
+def activate_campaign_map(campaign_id: str, map_id: int):
+    return campaign_map_service.activate_map(campaign_id, map_id)
+
+
+@router.delete("/{map_id}")
+def delete_campaign_map(campaign_id: str, map_id: int):
+    campaign_map_service.delete_map(campaign_id, map_id)
+    return {"ok": True}
+
+
+# ── Pin routes ────────────────────────────────────────────────────────────────
+
 @router.post("/pins")
 def create_pin(campaign_id: str, data: MapPinCreate):
     return map_pin_service.create_pin(campaign_id, data)
 
 
 @router.get("/pins")
-def list_pins(campaign_id: str, visible_only: bool = False):
-    return map_pin_service.list_pins(campaign_id, visible_only)
+def list_pins(campaign_id: str, visible_only: bool = False, map_id: int | None = None):
+    return map_pin_service.list_pins(campaign_id, visible_only, map_id)
 
 
 @router.put("/pins/{pin_id}")
@@ -76,13 +103,14 @@ def delete_pin(campaign_id: str, pin_id: int):
         raise HTTPException(404, "Pin not found")
 
 
-# Catch-all for map image files — MUST be last
-@router.get("/{filename}")
-def get_map(campaign_id: str, filename: str):
+# ── Map image file serving — MUST be last ────────────────────────────────────
+
+@router.get("/files/{filename}")
+def get_map_file(campaign_id: str, filename: str):
     maps_dir = get_campaign_dir(campaign_id) / "maps"
 
-    # Layer 1: filename must not contain directory separators
-    if Path(filename).name != filename:
+    # Layer 1: reject NUL byte and directory separators
+    if "\x00" in filename or Path(filename).name != filename:
         raise HTTPException(400, "Invalid filename")
 
     # Layer 2: resolved path must remain inside maps_dir

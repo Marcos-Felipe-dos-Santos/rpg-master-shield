@@ -1,7 +1,7 @@
 """Security tests for map upload and file serving endpoints.
 
 Covers:
-- Path traversal attempts on GET /maps/{filename}
+- Path traversal attempts on GET /maps/files/{filename}
 - Upload extension whitelist
 - Upload filename sanitization
 - Upload size limit
@@ -11,29 +11,29 @@ import pytest
 
 
 # ---------------------------------------------------------------------------
-# GET /maps/{filename} — path traversal
+# GET /maps/files/{filename} — path traversal
 # ---------------------------------------------------------------------------
 
 def test_get_map_path_traversal_dotdot_slash(client, campaign):
     """..%2F.. in filename: Starlette routing rejects before handler — already safe."""
-    r = client.get(f"/api/campaigns/{campaign}/maps/..%2F..%2Fcampaign.sqlite")
+    r = client.get(f"/api/campaigns/{campaign}/maps/files/..%2F..%2Fcampaign.sqlite")
     assert r.status_code in (400, 404)
 
 
 def test_get_map_path_traversal_backslash(client, campaign):
     """Windows backslash: Starlette routing rejects before handler — already safe."""
-    r = client.get(f"/api/campaigns/{campaign}/maps/..\\..\\campaign.sqlite")
+    r = client.get(f"/api/campaigns/{campaign}/maps/files/..\\..\\campaign.sqlite")
     assert r.status_code in (400, 404)
 
 
 def test_get_map_path_traversal_double_dot(client, campaign):
-    """'..' in URL path is normalized by Starlette to the parent route before our handler runs.
+    """'..' in URL path is normalized by Starlette before our handler runs.
 
-    Result is the campaign endpoint (200 JSON) or 404 — no raw file data ever served.
+    Result is 200 JSON (hits /maps list) or 404 — no raw file data ever served.
     The handler's two-layer path defense provides additional depth for any future vector.
     """
-    r = client.get(f"/api/campaigns/{campaign}/maps/..")
-    # Starlette normalizes /maps/.. → hits a different route; no file data can leak
+    r = client.get(f"/api/campaigns/{campaign}/maps/files/..")
+    # Starlette normalizes /maps/files/.. → hits /maps list route
     assert r.status_code != 500
     if r.status_code == 200:
         assert "application/json" in r.headers.get("content-type", "")

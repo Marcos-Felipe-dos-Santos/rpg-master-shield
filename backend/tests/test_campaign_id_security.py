@@ -144,7 +144,7 @@ class TestMapsEndpointRejectsMaliciousSlugs:
         # Antes da correção estes testes já passavam: get_map() retornava 404
         # porque o diretório de mapas não existia no temp dir de teste.
         # Após a correção, passam pela razão certa: 400 de InvalidCampaignIdError.
-        r = client.get(f"/api/campaigns/{slug}/maps/some_file.png")
+        r = client.get(f"/api/campaigns/{slug}/maps/files/some_file.png")
         assert r.status_code in (400, 404, 422), (
             f"slug={slug!r} retornou {r.status_code}"
         )
@@ -230,4 +230,33 @@ class TestLegitimateSlugNotRejected:
         r2 = client.get(f"/api/campaigns/{slug}/notes")
         assert r2.status_code == 200, (
             f"Slug '{slug}' foi incorretamente rejeitado com {r2.status_code}"
+        )
+
+    def test_unicode_lowercase_accented_accepted(self, client):
+        """Letras Unicode minúsculas acentuadas (é, ã) devem ser aceitas — produzidas por slugify()."""
+        r = client.post("/api/campaigns", json={"name": "Marés de Cinzas", "description": ""})
+        assert r.status_code == 200
+        slug = r.json()["slug"]  # → "marés-de-cinzas"
+        assert "é" in slug, f"slugify não preservou 'é': {slug!r}"
+        r2 = client.get(f"/api/campaigns/{slug}/notes")
+        assert r2.status_code == 200
+
+
+class TestUppercaseAccentedSlugsRejected:
+    """Letras maiúsculas acentuadas (É, Ã) NÃO são produzidas por slugify()
+    e eram aceitas pela blocklist anterior (A-Z só cobre ASCII). A allowlist
+    Unicode-aware corrige esse gap."""
+
+    @pytest.mark.parametrize("slug", [
+        "É-slug",       # É (U+00C9) — Lu, bloqueado por allowlist
+        "Ã-slug",       # Ã (U+00C3) — Lu, bloqueado por allowlist
+        "Ñ-slug",       # Ñ (U+00D1) — Lu
+        "MARÉS",        # É maiúsculo no meio
+        "Über",         # Ü (U+00DC) — Lu
+    ])
+    def test_uppercase_accented_rejects(self, client, slug):
+        r = client.get(f"/api/campaigns/{slug}/notes")
+        assert r.status_code in (400, 404, 422), (
+            f"slug={slug!r} com maiúscula acentuada retornou {r.status_code} — "
+            "esperado 400 (allowlist deve bloquear)"
         )

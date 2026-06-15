@@ -56,27 +56,46 @@ Criterio: traversal e upload malicioso bloqueados e cobertos por teste; 119+ ver
 
 ---
 
-## Fase 2.0 â€” CampaignMap + Coordenadas Normalizadas
+## Fase 2.0a — Backend CampaignMap (CONCLUIDA)
 
-**Branch:** `feat/phase-2.0-campaign-map`  Â·  **Commit:** `feat:`
+**Branch:** `feat/phase-2.0a-campaign-map-backend`  ·  **Commit:** `feat:`
 
-Decisoes aprovadas pelo usuario:
-- Coordenadas de pin: PIXELS -> NORMALIZADAS (0-1)
-- Criar entidade `CampaignMap` com FK `map_id`; migrar pins "default"
+- [x] Slug allowlist Unicode-aware (`unicodedata.category == Ll`) em `get_campaign_dir()`
+- [x] NUL byte bloqueado explicitamente em `get_map` e `upload_map`
+- [x] Entidade `CampaignMap` (id, name, image_path, original_filename, mime_type, width, height, is_active, timestamps)
+- [x] `MapPin.map_image` removido; `map_id: int | None` + coords normalizadas 0-1
+- [x] Apenas 1 mapa ativo por campanha (ativar um desativa os outros)
+- [x] Bloquear delete de mapa com pins vinculados -> 409
+- [x] Endpoints: POST/GET /maps, GET /maps/active, POST /maps/{id}/activate, DELETE /maps/{id}
+- [x] GET /maps/pins?map_id={id} filtragem por mapa
+- [x] Arquivo movido para GET /maps/files/{filename} (evita conflito com {map_id})
+- [x] seed_demo idempotente cria CampaignMap + pin normalizado
+- [x] 194 testes verdes (119 anteriores + 17 novos + 5 ajustados)
+
+---
+
+## Fase 2.0b — Frontend do Mapa (PROXIMA)
+
+**Branch:** `feat/phase-2.0b-campaign-map-frontend`  ·  **Commit:** `feat:`
+
+Contratos quebrados pelo 2.0a que o frontend deve consumir:
+
+1. `MapPin.map_image` removido -> usar `map_id: number | null`
+   - `src/types/index.ts:8`: trocar `map_image: string` por `map_id: number | null`
+2. Pin x/y agora 0-1 (antes pixels 0-600/0-400)
+   - `MapView.tsx:83` `style={{ left: pin.x, top: pin.y }}` -> `left: pin.x * 100 + "%", top: pin.y * 100 + "%"`
+   - `MapView.tsx:28-36` handleClick envia px brutos -> normalizar dividindo por width/height do container
+3. `GET /campaigns/{id}/maps` retorna `CampaignMapRead[]`, nao `{filename, size}[]`
+4. Arquivo de imagem: `/maps/{filename}` -> `/maps/files/{filename}`
 
 Escopo:
-- [ ] Entidade CampaignMap (id, name, image_path, mime_type, is_active, w, h, timestamps)
-- [ ] Migracao: por campanha, criar CampaignMap(name="default", is_active=True)
-      e religar MapPin.map_image -> map_id
-- [ ] Migracao de coords: x,y px (base 600x400) -> x,y em 0-1
-- [ ] Apenas 1 mapa ativo por campanha (ativar um desativa os outros)
-- [ ] Bloquear delete de mapa que tem pins
-- [ ] Endpoints: listar/ativar/deletar mapas; pins filtraveis por map_id
-- [ ] Frontend: exibir imagem real, pins via left/top em %, vincular a nota
-- [ ] Testes para migracao + isolamento + ativacao
+- [ ] Atualizar `types/index.ts` (MapPin + novo CampaignMap type)
+- [ ] `MapView.tsx`: normalizar coords no click, exibir pins em % do container
+- [ ] Seletor de mapa ativo (dropdown de CampaignMaps)
+- [ ] Exibir imagem do mapa ativo via `/maps/files/{image_path}`
+- [ ] Upload integrado ao CampaignMapCreate
 
-NAO fazer na 2.0: parser JSON do Azgaar (fica 2.1), Leaflet, VTT, player view, IA.
-
+NAO fazer na 2.0b: Leaflet, VTT, fog of war, player view, IA.
 ---
 
 ## Futuro (resumo)

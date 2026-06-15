@@ -12,7 +12,7 @@ def get_engine(slug: str):
 
 
 def init_db(slug: str):
-    from app.models import map_pin, session, secret, scene, dice, table, note  # noqa: F401
+    from app.models import map_pin, campaign_map, session, secret, scene, dice, table, note  # noqa: F401
     from app.models import quick_note, event_log, threat_clock, faction  # noqa: F401
     engine = get_engine(slug)
     SQLModel.metadata.create_all(engine)

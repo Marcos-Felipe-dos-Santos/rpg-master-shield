@@ -5,18 +5,16 @@ Usage:
     python -m app.scripts.seed_demo
 """
 import sys
-import io
 from pathlib import Path
-
-# Fix Windows console encoding
-sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="replace")
 
 # Ensure imports work
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
 from app.services import campaign_service, note_service, map_pin_service, session_service
 from app.services import secret_service, scene_service, dice_service, table_service
+from app.services import campaign_map_service
 from app.models.map_pin import MapPinCreate
+from app.models.campaign_map import CampaignMapCreate
 from app.models.session import SessionCreate
 from app.models.secret import SecretCreate
 from app.models.scene import SceneCreate
@@ -57,9 +55,29 @@ def seed():
         category="npcs", tags=["npc", "pirata", "capitão"])
     print(f"   ✓ Nota: {n3.title}")
 
-    # 3. Map pin
-    pin = map_pin_service.create_pin(slug, MapPinCreate(name="Clayhost", x=300, y=200, pin_type="city"))
-    print(f"   ✓ Pin: {pin.name} ({pin.x}, {pin.y})")
+    # 3. Default map + pin (normalized 0-1 coords) — idempotent
+    existing_maps = campaign_map_service.list_maps(slug)
+    if existing_maps:
+        demo_map = existing_maps[0]
+        print(f"   ⚠ Mapa já existe: {demo_map.name} (id={demo_map.id})")
+    else:
+        demo_map = campaign_map_service.create_map(slug, CampaignMapCreate(
+            name="default",
+            image_path="default",
+            is_active=True,
+        ))
+        print(f"   ✓ Mapa: {demo_map.name} (id={demo_map.id}, active={demo_map.is_active})")
+
+    existing_pins = map_pin_service.list_pins(slug)
+    if existing_pins:
+        pin = existing_pins[0]
+        print(f"   ⚠ Pin já existe: {pin.name} ({pin.x}, {pin.y})")
+    else:
+        # Clayhost at center of map (normalized 0-1)
+        pin = map_pin_service.create_pin(slug, MapPinCreate(
+            name="Clayhost", x=0.5, y=0.5, pin_type="city", map_id=demo_map.id,
+        ))
+        print(f"   ✓ Pin: {pin.name} ({pin.x}, {pin.y}) map_id={pin.map_id}")
 
     # 4. Session
     sess = session_service.create_session(slug, SessionCreate(title="Sessão 03 - Rua de Comércio", number=3))
@@ -130,4 +148,6 @@ def seed():
 
 
 if __name__ == "__main__":
+    import io
+    sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="replace")
     seed()

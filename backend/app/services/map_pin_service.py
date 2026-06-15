@@ -18,11 +18,13 @@ def create_pin(campaign: str, data: MapPinCreate) -> MapPin:
         return pin
 
 
-def list_pins(campaign: str, visible_only: bool = False) -> list[MapPin]:
+def list_pins(campaign: str, visible_only: bool = False, map_id: int | None = None) -> list[MapPin]:
     with _session(campaign) as s:
         q = select(MapPin)
         if visible_only:
-            q = q.where(MapPin.visible == True)
+            q = q.where(MapPin.visible == True)  # noqa: E712
+        if map_id is not None:
+            q = q.where(MapPin.map_id == map_id)
         return list(s.exec(q).all())
 
 
