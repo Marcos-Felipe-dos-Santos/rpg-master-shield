@@ -1,9 +1,17 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from app.api import campaigns, notes, maps, sessions, secrets, scenes, dice, tables
 from app.api import event_log, threat_clocks, factions
+from app.core.config import InvalidCampaignIdError
 
 app = FastAPI(title="RPG Master Shield", version="0.2.0", description="Local-first RPG campaign manager")
+
+
+@app.exception_handler(InvalidCampaignIdError)
+async def invalid_campaign_id_handler(request: Request, exc: InvalidCampaignIdError) -> JSONResponse:
+    return JSONResponse(status_code=400, content={"detail": str(exc)})
+
 
 app.add_middleware(
     CORSMiddleware,
