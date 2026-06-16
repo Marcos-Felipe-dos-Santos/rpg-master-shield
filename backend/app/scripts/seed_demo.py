@@ -19,10 +19,32 @@ from app.models.session import SessionCreate
 from app.models.secret import SecretCreate
 from app.models.scene import SceneCreate
 from app.models.table import TableCreate
+from app.markdown.parser import slugify
+
+DEMO_NAME = "Marés de Cinzas"
+DEMO_SLUG = slugify(DEMO_NAME)
+
+
+def _reset_demo(slug: str) -> None:
+    """Remove a campanha demo existente para garantir schema atual.
+
+    Usa campaign_service.delete_campaign() em vez de shutil.rmtree direto
+    para que o cache de engines SQLModel seja limpo antes da remoção.
+    Isso evita que uma engine com schema antigo seja reaproveitada na
+    recriação.
+    """
+    try:
+        campaign_service.delete_campaign(slug)
+        print(f"   Campanha demo anterior removida ({slug}), recriando do zero...")
+    except FileNotFoundError:
+        pass  # Primeira execução — sem campanha anterior, tudo certo.
 
 
 def seed():
     print("🏴‍☠️ Criando campanha demo: Marés de Cinzas...")
+
+    # Reset: remove campanha demo existente (schema pode estar desatualizado).
+    _reset_demo(DEMO_SLUG)
 
     # 1. Campaign
     try:
