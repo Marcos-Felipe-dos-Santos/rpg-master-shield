@@ -4,8 +4,11 @@ export interface Campaign {
 export interface Note {
   id: number; title: string; slug: string; category: string; tags: string[]; content: string; links: string[]; created_at: string; updated_at: string;
 }
+export interface CampaignMap {
+  id: number; name: string; image_path: string; original_filename: string | null; mime_type: string | null; width: number | null; height: number | null; is_active: boolean; created_at: string; updated_at: string;
+}
 export interface MapPin {
-  id: number; name: string; x: number; y: number; pin_type: string; visible: boolean; linked_note_id: number | null; description: string; map_image: string;
+  id: number; name: string; x: number; y: number; pin_type: string; visible: boolean; linked_note_id: number | null; description: string; map_id: number | null;
 }
 export interface GameSession {
   id: number; number: number; title: string; date: string | null; summary: string; notes: string; status: string;

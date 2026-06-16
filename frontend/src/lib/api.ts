@@ -1,3 +1,5 @@
+import type { CampaignMap, MapPin } from '../types';
+
 const BASE = '/api';
 
 async function request<T>(url: string, options?: RequestInit): Promise<T> {
@@ -27,8 +29,26 @@ export const api = {
   deleteNote: (c: string, id: number) => request<any>(`/campaigns/${c}/notes/${id}`, { method: 'DELETE' }),
   getBacklinks: (c: string, id: number) => request<any[]>(`/campaigns/${c}/notes/${id}/backlinks`),
 
+  // Campaign Maps
+  listMaps: (c: string) => request<CampaignMap[]>(`/campaigns/${c}/maps`),
+  getActiveMap: (c: string) => request<CampaignMap | null>(`/campaigns/${c}/maps/active`),
+  createMap: (c: string, data: { name: string; image_path: string; original_filename?: string; mime_type?: string }) => request<CampaignMap>(`/campaigns/${c}/maps`, { method: 'POST', body: JSON.stringify(data) }),
+  activateMap: (c: string, map_id: number) => request<CampaignMap>(`/campaigns/${c}/maps/${map_id}/activate`, { method: 'POST' }),
+  deleteMap: (c: string, map_id: number) => request<{ ok: boolean }>(`/campaigns/${c}/maps/${map_id}`, { method: 'DELETE' }),
+  getMapImageUrl: (c: string, filename: string): string => `${BASE}/campaigns/${c}/maps/files/${encodeURIComponent(filename)}`,
+  uploadMapImage: async (c: string, file: File): Promise<{ filename: string; size: number }> => {
+    const fd = new FormData();
+    fd.append('file', file);
+    const res = await fetch(`${BASE}/campaigns/${c}/maps/upload`, { method: 'POST', body: fd });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ detail: res.statusText }));
+      throw new Error(err.detail || res.statusText);
+    }
+    return res.json();
+  },
+
   // Map Pins
-  getPins: (c: string) => request<any[]>(`/campaigns/${c}/maps/pins`),
+  getPins: (c: string, map_id?: number) => request<MapPin[]>(`/campaigns/${c}/maps/pins${map_id != null ? `?map_id=${map_id}` : ''}`),
   createPin: (c: string, data: any) => request<any>(`/campaigns/${c}/maps/pins`, { method: 'POST', body: JSON.stringify(data) }),
   updatePin: (c: string, id: number, data: any) => request<any>(`/campaigns/${c}/maps/pins/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
   deletePin: (c: string, id: number) => request<any>(`/campaigns/${c}/maps/pins/${id}`, { method: 'DELETE' }),
